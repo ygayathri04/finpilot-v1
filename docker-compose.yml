@@ -1,0 +1,17 @@
+services:
+  postgres:
+    # pgvector build of Postgres 17 - needed for RAG (semantic search). Final release uses a new isolated volume.
+    image: pgvector/pgvector:pg17
+    container_name: finpilot-final-release-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PGUSER:-finpilot}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-finpilot_dev}
+      POSTGRES_DB: ${PGDATABASE:-finpilot}
+    ports:
+      - "127.0.0.1:5443:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:

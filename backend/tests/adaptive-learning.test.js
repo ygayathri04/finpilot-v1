@@ -1,0 +1,3 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const {generateChallenge}=require('../chat/learning');
+test('valid adaptive quiz',async()=>{const q={topic:'liquidity',question:'Why cash?',options:['Flexibility','Guarantee','Inflation'],correct:0,explanation:'Cash offers flexibility.'};assert.deepEqual(await generateChallenge({},'quiz',async()=>JSON.stringify(q)),q)});
+test('reject invalid answer index',async()=>{await assert.rejects(generateChallenge({},'quiz',async()=>JSON.stringify({topic:'liquidity',question:'Why?',options:['a','b','c'],correct:3,explanation:'x'})))});

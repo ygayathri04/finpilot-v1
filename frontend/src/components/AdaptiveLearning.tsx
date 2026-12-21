@@ -1,0 +1,12 @@
+import {useEffect,useState} from 'react';
+import {apiFetch} from '../lib/api';
+type Mastery={topic:string;attempts:number;correct:number};
+type Question={id:string;topic:string;question:string;options:string[]};
+export default function AdaptiveLearning({context,kind='quiz'}:{context:unknown;kind?:'quiz'|'round'}){
+ const [q,setQ]=useState<Question|null>(null),[brief,setBrief]=useState(''),[feedback,setFeedback]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false),[mastery,setMastery]=useState<Mastery[]>([]);
+ useEffect(()=>{apiFetch('/api/learning/mastery').then(r=>r.ok?r.json():[]).then(setMastery).catch(()=>{});},[]);
+ async function request(path:string,body:unknown){const r=await apiFetch('/api/learning/'+path,{method:'POST',body:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
+ async function generate(){setBusy(true);setError('');setFeedback('');setQ(null);setBrief('');try{const d=await request('challenge',{kind,context});if(kind==='round')setBrief(d.briefing);else setQ(d);}catch(e){setError(String(e));}finally{setBusy(false);}}
+ async function answer(choice:number){if(!q)return;setBusy(true);setError('');try{const d=await request('answer',{id:q.id,choice});setFeedback((d.correct?'Correct! ':'Not quite. ')+d.explanation);setMastery(d.mastery);}catch(e){setError(String(e));}finally{setBusy(false);}}
+ return <section className="my-4 space-y-3 rounded-xl border p-4"><h3 className="font-bold">{kind==='round'?'AI market briefing':'Adaptive knowledge challenge'}</h3><button disabled={busy} className="rounded-lg bg-indigo-600 px-3 py-2 text-white disabled:opacity-50" onClick={generate}>{busy?'Working…':kind==='round'?'Generate fictional briefing':'Generate personalized question'}</button>{brief&&<p>{brief}</p>}{q&&<div><p className="font-semibold">{q.question}</p>{q.options.map((x,i)=><button key={i} disabled={busy||!!feedback} onClick={()=>answer(i)} className="m-1 rounded border p-2 disabled:opacity-60">{x}</button>)}</div>}{feedback&&<p role="status">{feedback}</p>}{error&&<p role="alert">{error}</p>}{kind==='quiz'&&<div><h4 className="font-semibold">Account learning progress · {mastery.reduce((n,x)=>n+x.correct*10,0)} XP</h4>{mastery.map(x=><div key={x.topic}><p>{x.topic}: {x.correct}/{x.attempts} correct</p><progress max={x.attempts} value={x.correct}/></div>)}</div>}</section>;
+}
